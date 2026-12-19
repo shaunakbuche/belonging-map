@@ -6,6 +6,10 @@ A small Python toolkit for "place a pin" school-climate surveys: students mark s
 
 > **What this is and isn't.** I wrote this in December 2026 as a clean, reusable version of a method I used on a school-climate research team. It is **not** the original study code, and it contains **no study data**. Everything in `examples/` is randomly generated, with invented groups "A" and "B".
 
+![Left: exclude pins on a demo floor plan. Right: gap between two groups by zone with confidence intervals.](examples/demo.png)
+
+<sub>Output on the bundled synthetic data: the planted gap at the main office is the only one flagged. Regenerate with `python -m examples.make_figure` (needs matplotlib).</sub>
+
 ## Why
 
 A raw pin map looks striking but can mislead: a handful of students dropping many pins can light up a hallway. This toolkit counts **students, not pins**, tests whether a gap between groups is bigger than chance, and hides any number built on too few students to be safe to share.
