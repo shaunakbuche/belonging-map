@@ -1,5 +1,7 @@
 # belonging-map
 
+[![tests](https://github.com/shaunakbuche/belonging-map/actions/workflows/tests.yml/badge.svg)](https://github.com/shaunakbuche/belonging-map/actions/workflows/tests.yml)
+
 A small Python toolkit for "place a pin" school-climate surveys: students mark spots on a map of their school where they feel they belong, or don't, and this turns those pins into zone-level rates and tested gaps between student groups.
 
 > **What this is and isn't.** I wrote this in December 2026 as a clean, reusable version of a method I used on a school-climate research team. It is **not** the original study code, and it contains **no study data**. Everything in `examples/` is randomly generated, with invented groups "A" and "B".
