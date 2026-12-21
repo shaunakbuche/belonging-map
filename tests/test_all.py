@@ -6,6 +6,7 @@ import pytest
 
 from belonging_map import Zone, assign_zone, group_gap, load_zones, make_synthetic, suppress_small_cells, zone_rates
 from belonging_map.analysis import _holm, _two_proportion_p
+from belonging_map.cli import main
 from belonging_map.synthetic import DEMO_ZONES
 
 SQUARE = Zone("sq", ((0, 0), (10, 0), (10, 10), (0, 10)))
@@ -86,3 +87,38 @@ def test_small_cells_suppressed():
     out = suppress_small_cells(t, ["n_students"], min_n=10)
     assert np.isnan(out.loc[0, "rate"]) and out.loc[1, "rate"] == 0.25
     assert list(out["suppressed"]) == [True, False]
+
+
+def _pins_with_small_group_a(n_a=6):
+    pins = make_synthetic(n_students=300, seed=7)
+    keep = sorted(pins.loc[pins["group"] == "A", "student_id"].unique())[:n_a]
+    return pins[(pins["group"] == "B") | pins["student_id"].isin(keep)]
+
+
+def test_suppressed_rate_cannot_be_rebuilt_from_counts():
+    rates = zone_rates(_pins_with_small_group_a(), DEMO_ZONES, "exclude", "group")
+    out = suppress_small_cells(rates, ["n_students"])
+    a, b = out[out["group"] == "A"], out[out["group"] == "B"]
+    assert a[["n_marked", "rate"]].isna().all().all()
+    expected = rates.loc[rates["group"] == "B", "n_marked"]
+    assert list(b["n_marked"]) == list(expected)  # large group is untouched
+
+
+def test_suppressed_gap_hides_p_values_and_ranking():
+    gaps = group_gap(_pins_with_small_group_a(), DEMO_ZONES, "exclude", "group", "A", "B", n_boot=50)
+    out = suppress_small_cells(gaps, ["n_a", "n_b"])
+    hidden = ["rate_a", "rate_b", "gap", "ci_low", "ci_high", "p_value", "p_holm"]
+    assert out[hidden].isna().all().all()
+    assert list(out["zone"]) == sorted(out["zone"])
+
+
+def test_cli_does_not_leak_small_groups(tmp_path, capsys):
+    pins, zones = tmp_path / "pins.csv", tmp_path / "zones.json"
+    _pins_with_small_group_a().to_csv(pins, index=False)
+    zones.write_text(json.dumps({"zones": [{"name": z.name, "polygon": z.polygon} for z in DEMO_ZONES]}))
+    main([str(pins), str(zones), "--group", "group", "--a", "A", "--b", "B"])
+    rates, gaps = capsys.readouterr().out.split("Gap (A minus B)")
+    small = [line.split() for line in rates.splitlines() if " A " in line]
+    assert len(small) == len(DEMO_ZONES)
+    assert all(row[-4:] == ["6", "<NA>", "NaN", "True"] for row in small)
+    assert "0." not in gaps  # no rate, interval or p-value printed

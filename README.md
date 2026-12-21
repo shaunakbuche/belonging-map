@@ -19,7 +19,7 @@ A raw pin map looks striking but can mislead: a handful of students dropping man
 1. **Zones** — named polygons drawn on the floor plan (`zones.json`). Each pin is assigned to a zone with a ray-casting point-in-polygon test that handles concave shapes and edge points.
 2. **Rates** — for each zone and group, the share of students who placed at least one pin of a given type there.
 3. **Gaps** — rate difference between two groups per zone, with a student-level bootstrap 95% interval, a two-proportion test, and a Holm correction because every zone is its own test.
-4. **Privacy** — `suppress_small_cells` blanks any value based on fewer than 10 students (configurable).
+4. **Privacy** — `suppress_small_cells` blanks any value based on fewer than 10 students (configurable), including the counts and p-values a hidden rate could be worked back from. Group sizes stay visible.
 
 ## Try it
 
@@ -44,7 +44,7 @@ Survey responses from students are protected research data. Keep them out of ver
 
 ```
 belonging_map/   zones.py · analysis.py · synthetic.py · cli.py
-tests/           12 tests
+tests/           15 tests
 examples/        synthetic pins and demo zones
 ```
 

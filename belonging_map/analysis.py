@@ -15,6 +15,11 @@ from .zones import Zone, assign_all
 
 REQUIRED = {"student_id", "x", "y", "pin_type"}
 
+# Everything zone_rates and group_gap derive from student answers. Counts and p-values are
+# here too: a blank rate is no protection if n_marked / n_students still gives it away.
+SENSITIVE_COLS = ("n_marked", "rate", "rate_a", "rate_b", "gap", "ci_low", "ci_high",
+                  "p_value", "p_holm")
+
 
 def _check(pins: pd.DataFrame) -> None:
     missing = REQUIRED - set(pins.columns)
@@ -112,8 +117,12 @@ def _holm(p: np.ndarray) -> np.ndarray:
 
 
 def suppress_small_cells(table: pd.DataFrame, n_cols: Sequence[str], min_n: int = 10,
-                         value_cols: Sequence[str] = ("rate",)) -> pd.DataFrame:
+                         value_cols: Sequence[str] = SENSITIVE_COLS) -> pd.DataFrame:
     """Blank out values built on fewer than `min_n` students so no one can be re-identified.
+
+    By default this blanks every column that could be used to work a hidden rate back out.
+    Group sizes (`n_cols`) stay visible. Gap tables with a suppressed row are re-sorted by
+    zone, because `group_gap` orders rows by gap size and that order is itself a result.
 
     Apply this before any table leaves the research team.
     """
@@ -121,6 +130,10 @@ def suppress_small_cells(table: pd.DataFrame, n_cols: Sequence[str], min_n: int 
     small = (out[list(n_cols)] < min_n).any(axis=1)
     for col in value_cols:
         if col in out.columns:
-            out[col] = out[col].astype(float).where(~small)
+            # nullable Int64 keeps counts printing as 23, not 23.0, next to blanks
+            dtype = "Int64" if pd.api.types.is_integer_dtype(out[col]) else float
+            out[col] = out[col].astype(dtype).where(~small)
     out["suppressed"] = small
+    if small.any() and {"gap", "zone"} <= set(out.columns):
+        out = out.sort_values("zone").reset_index(drop=True)
     return out

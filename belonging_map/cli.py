@@ -25,8 +25,7 @@ def main(argv=None) -> int:
     rates = suppress_small_cells(zone_rates(pins, zones, args.pin_type, args.group),
                                  ["n_students"], args.min_n)
     gaps = suppress_small_cells(group_gap(pins, zones, args.pin_type, args.group, args.a, args.b),
-                                ["n_a", "n_b"], args.min_n,
-                                value_cols=("rate_a", "rate_b", "gap", "ci_low", "ci_high"))
+                                ["n_a", "n_b"], args.min_n)
     pd.set_option("display.width", 140)
     print(f"\nShare of students marking each zone as '{args.pin_type}':\n")
     print(rates.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
